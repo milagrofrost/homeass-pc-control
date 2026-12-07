@@ -1,0 +1,42 @@
+# Copy of what was added to HA /config/configuration.yaml (HA runs in k8s namespace homeass).
+# Deployed 2026-12-07; backup there: configuration.yaml.bak-fortnite-20261207
+# Fortnite: latest released build, polled from the community API fortnite-api.com
+# (/v2/aes carries the current build string, e.g. ++Fortnite+Release-44.00-CL-61084164).
+# Formatted like the kids' PC agents report it ("44.00 (CL61084164)") so they can be compared.
+rest:
+  - resource: https://fortnite-api.com/v2/aes
+    scan_interval: 900
+    timeout: 20
+    sensor:
+      - name: Fortnite latest version
+        unique_id: fortnite_latest_version_rest
+        icon: mdi:cloud-download
+        value_template: >
+          {% set m = (value_json.data.build | default('')) | regex_findall('Release-([0-9.]+)-CL-([0-9]+)') %}
+          {{ (m[0][0] ~ ' (CL' ~ m[0][1] ~ ')') if m else none }}
+        json_attributes_path: "$.data"
+        json_attributes:
+          - build
+          - updated
+
+# Update pending = the PC's installed Fortnite changelist is older than the latest release.
+template:
+  - binary_sensor:
+      - name: battlenet Fortnite update pending
+        unique_id: battlenet_fortnite_update_pending
+        device_class: update
+        state: >
+          {% set i = states('sensor.battlenet_fortnite_version') | regex_findall('CL([0-9]+)') %}
+          {% set l = states('sensor.fortnite_latest_version') | regex_findall('CL([0-9]+)') %}
+          {{ (i[0] | int) < (l[0] | int) if i and l else false }}
+        availability: >
+          {{ has_value('sensor.battlenet_fortnite_version') and has_value('sensor.fortnite_latest_version') }}
+      - name: envy Fortnite update pending
+        unique_id: envy_fortnite_update_pending
+        device_class: update
+        state: >
+          {% set i = states('sensor.envy_fortnite_version') | regex_findall('CL([0-9]+)') %}
+          {% set l = states('sensor.fortnite_latest_version') | regex_findall('CL([0-9]+)') %}
+          {{ (i[0] | int) < (l[0] | int) if i and l else false }}
+        availability: >
+          {{ has_value('sensor.envy_fortnite_version') and has_value('sensor.fortnite_latest_version') }}

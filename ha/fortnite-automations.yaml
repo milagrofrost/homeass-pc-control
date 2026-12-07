@@ -1,0 +1,50 @@
+# Copy of what was appended to HA /config/automations.yaml (backup: automations.yaml.bak-fortnite-20261207).
+- id: fortnite_new_release
+  alias: Fortnite new release
+  description: Notify when fortnite-api.com reports a new Fortnite build.
+  triggers:
+  - trigger: state
+    entity_id: sensor.fortnite_latest_version
+  conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.from_state is not none
+         and trigger.from_state.state not in ['unknown', 'unavailable', '']
+         and trigger.to_state.state not in ['unknown', 'unavailable', '']
+         and trigger.from_state.state != trigger.to_state.state }}
+  actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: fortnite_new_release
+      title: New Fortnite release
+      message: >
+        Fortnite {{ trigger.to_state.state }} is out (was {{ trigger.from_state.state }}).
+        battlenet: {{ states('sensor.battlenet_fortnite_version') }},
+        envy: {{ states('sensor.envy_fortnite_version') }}.
+  mode: single
+- id: fortnite_update_still_pending
+  alias: Fortnite update still pending after overnight window
+  description: At 05:15, after the 03:00-05:00 update window, flag any PC still behind.
+  triggers:
+  - trigger: time
+    at: "05:15:00"
+  conditions:
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: binary_sensor.battlenet_fortnite_update_pending
+      state: 'on'
+    - condition: state
+      entity_id: binary_sensor.envy_fortnite_update_pending
+      state: 'on'
+  actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: fortnite_update_still_pending
+      title: Fortnite update still pending
+      message: >
+        Latest is {{ states('sensor.fortnite_latest_version') }}.
+        {% if is_state('binary_sensor.battlenet_fortnite_update_pending', 'on') %}battlenet (Kid A) has {{ states('sensor.battlenet_fortnite_version') }}. {% endif %}
+        {% if is_state('binary_sensor.envy_fortnite_update_pending', 'on') %}envy (Kid B) has {{ states('sensor.envy_fortnite_version') }}. {% endif %}
+        The overnight update didn't finish; use "Run update now" on the dashboard.
+  mode: single

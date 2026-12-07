@@ -307,6 +307,8 @@ function Disc([string]$comp,[string]$key,[string]$name,[hashtable]$extra){
   }
   if($comp -eq 'button'){ $o['command_topic']="$Root/cmd/$key"; $o['payload_press']='PRESS' } else { $o['state_topic']="$Root/state/$key" }
   foreach($k in $extra.Keys){ $o[$k]=$extra[$k] }
+  # Facts that stay true while the PC sleeps (installed version) keep their last retained value instead of going unavailable.
+  if($o.Contains('no_avail')){ $o.Remove('no_avail'); $o.Remove('availability_topic') }
   Pub "homeassistant/$comp/haagent_${Dev}_$key/config" ($o | ConvertTo-Json -Depth 5 -Compress) $true
 }
 function Publish-Discovery {
@@ -324,8 +326,8 @@ function Publish-Discovery {
   Disc binary_sensor user_in_use 'In use' @{payload_on='ON';payload_off='OFF';icon='mdi:account-check'}
   Disc binary_sensor game_running 'Game running' @{payload_on='ON';payload_off='OFF';icon='mdi:gamepad-variant'}
   Disc binary_sensor playing 'Playing' @{payload_on='ON';payload_off='OFF';icon='mdi:controller'}
-  Disc sensor fortnite_version 'Fortnite version' @{icon='mdi:tag'}
-  Disc sensor fortnite_updated 'Fortnite update seen' @{icon='mdi:update'}
+  Disc sensor fortnite_version 'Fortnite version' @{icon='mdi:tag';no_avail=$true}
+  Disc sensor fortnite_updated 'Fortnite update seen' @{icon='mdi:update';no_avail=$true}
   Disc binary_sensor update_window 'Update window' @{payload_on='ON';payload_off='OFF';icon='mdi:download'}
   Disc button update_now 'Run update window now' @{icon='mdi:download-circle'}
   Disc event session_event 'Session event' @{event_types=@('locked','unlocked','signed_in','signed_out');icon='mdi:lock-clock'}
