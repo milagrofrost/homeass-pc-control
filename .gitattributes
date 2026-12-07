@@ -1,0 +1,3 @@
+# Router scripts run under BusyBox ash: keep LF line endings
+*.sh text eol=lf
+*.init text eol=lf
