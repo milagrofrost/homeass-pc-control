@@ -2,10 +2,33 @@
 
 Home Assistant control and monitoring for the kids' Windows PCs: real play-time tracking, lock/sleep/wake/restart from HA, and hands-off Fortnite and Windows updates that only happen when nobody is at the screen.
 
+This repo is the **design record**: it captures what was built and why, so the whole setup can be rebuilt, by hand or by an AI agent, onto a fresh install. Personal values are replaced with placeholders.
+
 | PC | Kid | IP | Tracked Windows account |
 |---|---|---|---|
 | battlenet | Kid A | 10.10.101.104 (wired) | `<kid-a-account>` |
 | envy | Kid B | 10.10.101.195 (wired) | `<kid-b-account>` |
+
+## Rebuilding
+
+Fill these in for your environment before applying anything. (The original site keeps its real values in a git-ignored `site.local.md` next to this README.)
+
+| Placeholder | What it is | Where it's used |
+|---|---|---|
+| `Kid A`, `Kid B` / `kid-a`, `kid-b` | The kids' display names / dashboard tab paths | `ha/build_kids_dashboard.py`, HA automation messages |
+| `<kid-a-account>`, `<kid-b-account>` | Windows account each PC should track (`tracked_user`) | `install.ps1 -TrackedUser` |
+| `<admin-user>` | Admin account used for SSH deploys | deploy commands below |
+| `<battlenet-mac>`, `<envy-mac>` | MAC of each PC's **wired** NIC (WoL needs wired) | `router-wol-relay/wol-relay.sh` `TARGETS` |
+| `<ha-external-host>` | Public HA hostname (Cloudflare Tunnel + Access) | comment in `ha/auth-http-configuration.yaml` |
+| PC names, IPs, broker address | Hostnames/addresses on this network | throughout; adjust to yours |
+
+Suggested order for a rebuild:
+
+1. **Prerequisites:** Home Assistant with the MQTT integration; a Mosquitto broker; OpenSSH server on each PC (`enable-ssh-windows.md`); hibernate off on each PC (`powercfg /h off`, see Lessons learned).
+2. **Agent:** copy `windows-agent/` to each PC and run `install.ps1` elevated. Entities appear in HA by MQTT discovery.
+3. **Wake:** a static DHCP lease per PC on its wired MAC; on an OpenWrt router install `etherwake` and `mosquitto-client-nossl`, then the relay service.
+4. **HA:** add the YAML in `ha/` (`fortnite-configuration.yaml` → `configuration.yaml`; the automation files → `automations.yaml`), check config, restart. Then create the dashboard from `ha/kids-pcs-dashboard.json` (or regenerate it with the build script).
+5. **Verify:** press Sleep, then Wake, from HA; confirm the session state, the Fortnite version and a Windows Update scan show up.
 
 ## How it fits together
 
