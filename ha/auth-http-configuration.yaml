@@ -1,0 +1,37 @@
+# Copy of the auth/http section of HA /config/configuration.yaml (changed 2026-12-07; backup there: configuration.yaml.bak-trusted-20261207).
+# Was: trusted_networks 0.0.0.0/0 and trusted_proxies 0.0.0.0/0.
+# Note: HA refuses trusted_networks logins from an address that is also a trusted proxy, and clients via the
+# 10.10.100.4:8123 LoadBalancer arrive SNATed as node 10.10.101.251 -> passwordless only works via the gateway (10.10.100.49).
+homeassistant:
+  auth_providers:
+    - type: trusted_networks
+      # Passwordless login only from the home LAN (was 0.0.0.0/0 = anyone, 2026-12-07).
+      # Logins through <ha-external-host> (Cloudflare tunnel) now need the HA password.
+      trusted_networks:
+        - 10.10.100.0/24
+        - 10.10.101.0/24
+        # Tailscale tailnet: the OpenWrt router routes 10.10.100.0/23 to it without SNAT,
+        # so tailnet devices (this PC, phones) arrive with their 100.x Tailscale IPs.
+        - 100.64.0.0/10
+      allow_bypass_login: true
+    - type: homeassistant
+
+# Configure a default setup of Home Assistant (frontend, api, etc)
+default_config:
+
+# Text to speech
+tts:
+  - platform: google_translate
+
+http:
+  use_x_forwarded_for: true
+  # Only real proxies may set X-Forwarded-For: localhost, the k8s nodes (Cilium/Envoy gateway)
+  # and the pod network (cloudflared tunnel pods). Was 0.0.0.0/0, which let anyone spoof their IP.
+  trusted_proxies:
+    - 127.0.0.1
+    - ::1
+    - 10.10.101.251
+    - 10.10.101.252
+    - 10.10.101.253
+    - 10.0.0.0/16
+
