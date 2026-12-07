@@ -1,0 +1,11 @@
+# Never commit credentials or local state
+*.token
+tok*.txt
+*.env
+.env*
+secrets*.yaml
+config.json
+usage.json
+fortnite.json
+*.log
+node_modules/

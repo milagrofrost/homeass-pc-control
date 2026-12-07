@@ -1,0 +1,21 @@
+#!/bin/sh /etc/rc.common
+# /etc/init.d/wol-relay
+START=99
+USE_PROCD=1
+
+start_service() {
+  procd_open_instance
+  procd_set_param command /usr/bin/wol-relay.sh
+  procd_set_param respawn 3600 10 0
+  procd_set_param stdout 1
+  procd_set_param stderr 1
+  procd_close_instance
+}
+
+# procd only signals the script's own PID; the mosquitto_sub|while pipeline would survive as an
+# orphan still serving the OLD target list. Kill the subscriber; its loop then hits EOF and exits.
+service_stopped() {
+  # (no pkill in this BusyBox)
+  for p in $(ps w | awk '/mosquitto_sub .*wol-relay-router/ && !/awk/ {print $1}'); do kill "$p" 2>/dev/null; done
+  return 0
+}
