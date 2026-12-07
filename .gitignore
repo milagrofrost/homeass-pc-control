@@ -12,3 +12,6 @@ node_modules/
 
 # MyRide bridge lives outside this repo
 myride-bridge/
+
+# Real site values (names, accounts, MACs, domain) - local only
+site.local.md
