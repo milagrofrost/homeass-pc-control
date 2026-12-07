@@ -9,3 +9,6 @@ usage.json
 fortnite.json
 *.log
 node_modules/
+
+# MyRide bridge lives outside this repo
+myride-bridge/
