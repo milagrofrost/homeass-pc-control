@@ -1,0 +1,1019 @@
+{
+ "title": "Kids PCs",
+ "views": [
+  {
+   "title": "Kid A",
+   "path": "kid-a",
+   "icon": "mdi:account",
+   "type": "sections",
+   "max_columns": 4,
+   "badges": [
+    {
+     "type": "entity",
+     "entity": "binary_sensor.battlenet_playing",
+     "show_state": true
+    },
+    {
+     "type": "entity",
+     "entity": "sensor.battlenet_playing_today",
+     "show_state": true
+    },
+    {
+     "type": "entity",
+     "entity": "binary_sensor.battlenet_fortnite_update_pending",
+     "show_state": true
+    },
+    {
+     "type": "entity",
+     "entity": "sensor.battlenet_windows_updates_pending",
+     "show_state": true
+    }
+   ],
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Kid A's PC (battlenet)",
+       "icon": "mdi:account-circle",
+       "heading_style": "title",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "sensor.battlenet_session_state",
+         "show_state": true,
+         "show_icon": true
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_session_state",
+       "name": "Session",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.battlenet_playing",
+       "name": "Playing now",
+       "grid_options": {
+        "columns": 6
+       },
+       "color": "green"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_playing_today",
+       "name": "Playing today",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_active_today",
+       "name": "Active today",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_unlocked_today",
+       "name": "Unlocked today",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_input_idle",
+       "name": "Input idle",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "event.battlenet_session_event",
+       "name": "Last lock/unlock",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "heading",
+       "heading": "Controls",
+       "icon": "mdi:gesture-tap-button",
+       "heading_style": "subtitle"
+      },
+      {
+       "type": "tile",
+       "entity": "button.battlenet_wake",
+       "name": "Wake",
+       "grid_options": {
+        "columns": 3,
+        "rows": 2
+       },
+       "icon": "mdi:power",
+       "vertical": true,
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_wake"
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_wake"
+        }
+       },
+       "color": "green"
+      },
+      {
+       "type": "tile",
+       "entity": "button.battlenet_lock",
+       "name": "Lock",
+       "grid_options": {
+        "columns": 3,
+        "rows": 2
+       },
+       "icon": "mdi:lock",
+       "vertical": true,
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_lock"
+        },
+        "confirmation": {
+         "text": "Lock battlenet? Kid A will need to sign in again."
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_lock"
+        },
+        "confirmation": {
+         "text": "Lock battlenet? Kid A will need to sign in again."
+        }
+       },
+       "color": "amber"
+      },
+      {
+       "type": "tile",
+       "entity": "button.battlenet_sleep",
+       "name": "Sleep",
+       "grid_options": {
+        "columns": 3,
+        "rows": 2
+       },
+       "icon": "mdi:power-sleep",
+       "vertical": true,
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_sleep"
+        },
+        "confirmation": {
+         "text": "Put battlenet to sleep now?"
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_sleep"
+        },
+        "confirmation": {
+         "text": "Put battlenet to sleep now?"
+        }
+       },
+       "color": "blue"
+      },
+      {
+       "type": "tile",
+       "entity": "button.battlenet_restart",
+       "name": "Restart",
+       "grid_options": {
+        "columns": 3,
+        "rows": 2
+       },
+       "icon": "mdi:restart",
+       "vertical": true,
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_restart"
+        },
+        "confirmation": {
+         "text": "Restart battlenet? Anyone using it gets a 60-second warning, then it restarts."
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_restart"
+        },
+        "confirmation": {
+         "text": "Restart battlenet? Anyone using it gets a 60-second warning, then it restarts."
+        }
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Fortnite",
+       "icon": "mdi:gamepad-variant",
+       "heading_style": "title",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.battlenet_fortnite_update_pending",
+         "show_state": true,
+         "show_icon": true
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_fortnite_version",
+       "name": "Installed",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.fortnite_latest_version",
+       "name": "Latest release",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.battlenet_fortnite_update_pending",
+       "name": "Update pending",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_fortnite_update_seen",
+       "name": "Last update seen",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.battlenet_update_window",
+       "name": "Update window",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "button.battlenet_run_update_window_now",
+       "name": "Run update now",
+       "grid_options": {
+        "columns": 6
+       },
+       "icon": "mdi:download-circle",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_run_update_window_now"
+        },
+        "confirmation": {
+         "text": "Start the update window on battlenet now? If Kid A's screen is locked, Fortnite closes so it can update."
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_run_update_window_now"
+        },
+        "confirmation": {
+         "text": "Start the update window on battlenet now? If Kid A's screen is locked, Fortnite closes so it can update."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Windows Update",
+       "icon": "mdi:microsoft-windows",
+       "heading_style": "title",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.battlenet_restart_required",
+         "show_state": true,
+         "show_icon": true
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_windows_update",
+       "name": "Status",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_windows_updates_pending",
+       "name": "Pending",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.battlenet_restart_required",
+       "name": "Restart required",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_windows_update_last_run",
+       "name": "Last run",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_windows_updates_installed_last_run",
+       "name": "Installed last run",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "button.battlenet_run_windows_update_now",
+       "name": "Run Windows Update",
+       "grid_options": {
+        "columns": 6
+       },
+       "icon": "mdi:microsoft-windows",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_run_windows_update_now"
+        },
+        "confirmation": {
+         "text": "Download and install Windows updates on battlenet now? It won't restart by itself."
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.battlenet_run_windows_update_now"
+        },
+        "confirmation": {
+         "text": "Download and install Windows updates on battlenet now? It won't restart by itself."
+        }
+       }
+      },
+      {
+       "type": "markdown",
+       "grid_options": {
+        "columns": 12
+       },
+       "content": "Nightly: Fortnite window **03:00\u201305:00**, Windows updates **04:00**, restart if needed **04:45** (only if the screen isn't unlocked). Drivers are skipped."
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "System",
+       "icon": "mdi:desktop-tower-monitor",
+       "heading_style": "title"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_cpu_load",
+       "name": "CPU",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_memory_used",
+       "name": "Memory",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_disk_c_used",
+       "name": "Disk C",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_disk_c_free",
+       "name": "Disk free",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.battlenet_uptime",
+       "name": "Uptime",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "history-graph",
+       "title": "Last 24 hours",
+       "hours_to_show": 24,
+       "grid_options": {
+        "columns": 12
+       },
+       "entities": [
+        {
+         "entity": "binary_sensor.battlenet_screen_unlocked",
+         "name": "Unlocked"
+        },
+        {
+         "entity": "binary_sensor.battlenet_in_use",
+         "name": "In use"
+        },
+        {
+         "entity": "binary_sensor.battlenet_game_running",
+         "name": "Game running"
+        },
+        {
+         "entity": "binary_sensor.battlenet_playing",
+         "name": "Playing"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Kid B",
+   "path": "kid-b",
+   "icon": "mdi:account",
+   "type": "sections",
+   "max_columns": 4,
+   "badges": [
+    {
+     "type": "entity",
+     "entity": "binary_sensor.envy_playing",
+     "show_state": true
+    },
+    {
+     "type": "entity",
+     "entity": "sensor.envy_playing_today",
+     "show_state": true
+    },
+    {
+     "type": "entity",
+     "entity": "binary_sensor.envy_fortnite_update_pending",
+     "show_state": true
+    },
+    {
+     "type": "entity",
+     "entity": "sensor.envy_windows_updates_pending",
+     "show_state": true
+    }
+   ],
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Kid B's PC (envy)",
+       "icon": "mdi:account-circle",
+       "heading_style": "title",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "sensor.envy_session_state",
+         "show_state": true,
+         "show_icon": true
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_session_state",
+       "name": "Session",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.envy_playing",
+       "name": "Playing now",
+       "grid_options": {
+        "columns": 6
+       },
+       "color": "green"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_playing_today",
+       "name": "Playing today",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_active_today",
+       "name": "Active today",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_unlocked_today",
+       "name": "Unlocked today",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_input_idle",
+       "name": "Input idle",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "event.envy_session_event",
+       "name": "Last lock/unlock",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "heading",
+       "heading": "Controls",
+       "icon": "mdi:gesture-tap-button",
+       "heading_style": "subtitle"
+      },
+      {
+       "type": "tile",
+       "entity": "button.envy_wake",
+       "name": "Wake",
+       "grid_options": {
+        "columns": 3,
+        "rows": 2
+       },
+       "icon": "mdi:power",
+       "vertical": true,
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_wake"
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_wake"
+        }
+       },
+       "color": "green"
+      },
+      {
+       "type": "tile",
+       "entity": "button.envy_lock",
+       "name": "Lock",
+       "grid_options": {
+        "columns": 3,
+        "rows": 2
+       },
+       "icon": "mdi:lock",
+       "vertical": true,
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_lock"
+        },
+        "confirmation": {
+         "text": "Lock envy? Kid B will need to sign in again."
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_lock"
+        },
+        "confirmation": {
+         "text": "Lock envy? Kid B will need to sign in again."
+        }
+       },
+       "color": "amber"
+      },
+      {
+       "type": "tile",
+       "entity": "button.envy_sleep",
+       "name": "Sleep",
+       "grid_options": {
+        "columns": 3,
+        "rows": 2
+       },
+       "icon": "mdi:power-sleep",
+       "vertical": true,
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_sleep"
+        },
+        "confirmation": {
+         "text": "Put envy to sleep now?"
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_sleep"
+        },
+        "confirmation": {
+         "text": "Put envy to sleep now?"
+        }
+       },
+       "color": "blue"
+      },
+      {
+       "type": "tile",
+       "entity": "button.envy_restart",
+       "name": "Restart",
+       "grid_options": {
+        "columns": 3,
+        "rows": 2
+       },
+       "icon": "mdi:restart",
+       "vertical": true,
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_restart"
+        },
+        "confirmation": {
+         "text": "Restart envy? Anyone using it gets a 60-second warning, then it restarts."
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_restart"
+        },
+        "confirmation": {
+         "text": "Restart envy? Anyone using it gets a 60-second warning, then it restarts."
+        }
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Fortnite",
+       "icon": "mdi:gamepad-variant",
+       "heading_style": "title",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.envy_fortnite_update_pending",
+         "show_state": true,
+         "show_icon": true
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_fortnite_version",
+       "name": "Installed",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.fortnite_latest_version",
+       "name": "Latest release",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.envy_fortnite_update_pending",
+       "name": "Update pending",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_fortnite_update_seen",
+       "name": "Last update seen",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.envy_update_window",
+       "name": "Update window",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "button.envy_run_update_window_now",
+       "name": "Run update now",
+       "grid_options": {
+        "columns": 6
+       },
+       "icon": "mdi:download-circle",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_run_update_window_now"
+        },
+        "confirmation": {
+         "text": "Start the update window on envy now? If Kid B's screen is locked, Fortnite closes so it can update."
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_run_update_window_now"
+        },
+        "confirmation": {
+         "text": "Start the update window on envy now? If Kid B's screen is locked, Fortnite closes so it can update."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Windows Update",
+       "icon": "mdi:microsoft-windows",
+       "heading_style": "title",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.envy_restart_required",
+         "show_state": true,
+         "show_icon": true
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_windows_update",
+       "name": "Status",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_windows_updates_pending",
+       "name": "Pending",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.envy_restart_required",
+       "name": "Restart required",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_windows_update_last_run",
+       "name": "Last run",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_windows_updates_installed_last_run",
+       "name": "Installed last run",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "button.envy_run_windows_update_now",
+       "name": "Run Windows Update",
+       "grid_options": {
+        "columns": 6
+       },
+       "icon": "mdi:microsoft-windows",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_run_windows_update_now"
+        },
+        "confirmation": {
+         "text": "Download and install Windows updates on envy now? It won't restart by itself."
+        }
+       },
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.envy_run_windows_update_now"
+        },
+        "confirmation": {
+         "text": "Download and install Windows updates on envy now? It won't restart by itself."
+        }
+       }
+      },
+      {
+       "type": "markdown",
+       "grid_options": {
+        "columns": 12
+       },
+       "content": "Nightly: Fortnite window **03:00\u201305:00**, Windows updates **04:00**, restart if needed **04:45** (only if the screen isn't unlocked). Drivers are skipped."
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "System",
+       "icon": "mdi:desktop-tower-monitor",
+       "heading_style": "title"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_cpu_load",
+       "name": "CPU",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_memory_used",
+       "name": "Memory",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_disk_c_used",
+       "name": "Disk C",
+       "grid_options": {
+        "columns": 4,
+        "rows": 2
+       },
+       "vertical": true
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_disk_c_free",
+       "name": "Disk free",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.envy_uptime",
+       "name": "Uptime",
+       "grid_options": {
+        "columns": 6
+       }
+      },
+      {
+       "type": "history-graph",
+       "title": "Last 24 hours",
+       "hours_to_show": 24,
+       "grid_options": {
+        "columns": 12
+       },
+       "entities": [
+        {
+         "entity": "binary_sensor.envy_screen_unlocked",
+         "name": "Unlocked"
+        },
+        {
+         "entity": "binary_sensor.envy_in_use",
+         "name": "In use"
+        },
+        {
+         "entity": "binary_sensor.envy_game_running",
+         "name": "Game running"
+        },
+        {
+         "entity": "binary_sensor.envy_playing",
+         "name": "Playing"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
