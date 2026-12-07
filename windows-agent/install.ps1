@@ -7,15 +7,19 @@ param(
   [int]$IdleThresholdSeconds = 300,
   [string]$UpdateWindowStart = '03:00',
   [int]$UpdateWindowMinutes = 120,
+  [string]$WindowsUpdateTime = '04:00',
+  [string]$WindowsUpdateRebootTime = '04:45',
   [string[]]$CloseProcesses = @('FortniteClient-Win64-Shipping','FortniteClient-Win64-Shipping_EAC_EOS','FortniteLauncher','FortniteBootstrapper')
 )
 $ErrorActionPreference='Stop'
 $dir = Join-Path $env:ProgramData 'HaAgent'
 New-Item -ItemType Directory -Force $dir | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'agent.ps1') (Join-Path $dir 'agent.ps1') -Force
+Copy-Item (Join-Path $PSScriptRoot 'wu.ps1') (Join-Path $dir 'wu.ps1') -Force
 [ordered]@{ device_name=$DeviceName; tracked_user=$TrackedUser; mqtt_host=$Broker; mqtt_port=1883
   idle_threshold_s=$IdleThresholdSeconds; games=$Games; allow_lock=$true; allow_sleep=$true
-  update_window_start=$UpdateWindowStart; update_window_minutes=$UpdateWindowMinutes; close_games_in_window=$true; close_processes=$CloseProcesses } |
+  update_window_start=$UpdateWindowStart; update_window_minutes=$UpdateWindowMinutes; close_games_in_window=$true; close_processes=$CloseProcesses
+  wu_time=$WindowsUpdateTime; wu_reboot_time=$WindowsUpdateRebootTime; wu_include_drivers=$false } |
   ConvertTo-Json | Set-Content (Join-Path $dir 'config.json') -Encoding ASCII
 # lock the folder down: only SYSTEM + Administrators can write; users can't tamper with the counters
 icacls $dir /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' | Out-Null

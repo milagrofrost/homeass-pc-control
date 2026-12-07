@@ -158,6 +158,10 @@ function Handle-Command([string]$topic,[string]$payload){
     Log 'CMD sleep (S3)'; $ok=[Pwr]::SetSuspendState($false,$false,$false); Log "resumed from sleep (ok=$ok)"; Mqtt-Close   # socket is stale after resume; next use throws -> main loop reconnects
   } elseif($topic -eq "$Root/cmd/update_now"){
     $script:win.manualEnd=(Get-Date).AddMinutes($UpdMin); Log "CMD update_now -> window until $($script:win.manualEnd)"
+  } elseif($topic -eq "$Root/cmd/windows_update"){
+    Log 'CMD windows_update'; Start-WU 'manual'          # installs only; restart is left to the nightly slot or the Restart button
+  } elseif($topic -eq "$Root/cmd/restart"){
+    Log 'CMD restart (60 s warning)'; & shutdown.exe /r /t 60 /d p:4:1 /c "Restart requested from Home Assistant"
   } else { Log "ignored command $topic" }
 }
 
@@ -185,8 +189,7 @@ function Window-Tick($now,[int]$sid,[bool]$unlocked){
   $end = Get-WindowEnd $now
   if($end){
     if(-not $script:win.active){
-      $script:win.active=$true; $script:win.closed=$false; $script:win.launched=$false
-      [void][Pwr]::SetThreadExecutionState([uint32]2147483649)   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED: keep PC awake
+      $script:win.active=$true; $script:win.closed=$false; $script:win.launched=$false   # Apply-Hold keeps the PC awake
       Log "UPDATE WINDOW start (until $end)"; $script:stateChanged=$true
     }
     if($sid -ge 0 -and -not $unlocked){      # only touch things while the kid is NOT at the screen
@@ -205,8 +208,61 @@ function Window-Tick($now,[int]$sid,[bool]$unlocked){
       }
     }
   } elseif($script:win.active){
-    $script:win.active=$false; [void][Pwr]::SetThreadExecutionState([uint32]2147483648)   # ES_CONTINUOUS: release
+    $script:win.active=$false
     Log 'UPDATE WINDOW end'; $script:stateChanged=$true
+  }
+}
+
+# ---------------- Windows Update (wu.ps1 runs in its own SYSTEM process) ----------------
+$WuScript = Join-Path $Base 'wu.ps1'; $WuFile = Join-Path $Base 'wu.json'
+$WuTime   = [TimeSpan]::Parse($(if($Cfg.wu_time){[string]$Cfg.wu_time}else{'04:00'}))          # nightly install (inside the 03:00 window)
+$WuReboot = [TimeSpan]::Parse($(if($Cfg.wu_reboot_time){[string]$Cfg.wu_reboot_time}else{'04:45'}))  # nightly restart if needed
+$script:wu=@{proc=$null;ranDate='';rebootDate='';read=[datetime]::MinValue
+             status='not run yet';pending=0;installed=0;reboot='OFF';last='never';attrs='{}'}
+function WU-Running { [bool]($script:wu.proc -and -not $script:wu.proc.HasExited) }
+function Start-WU([string]$why){
+  if(WU-Running){ Log "WU: already running ($why)"; return }
+  if(-not (Test-Path $WuScript)){ Log 'WU: wu.ps1 missing'; return }
+  $script:wu.proc = Start-Process powershell.exe -WindowStyle Hidden -PassThru `
+    -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$WuScript`" -Install" + $(if($Cfg.wu_include_drivers){' -IncludeDrivers'}else{''}))
+  Log "WU: install run started ($why), pid $($script:wu.proc.Id)"
+  $script:wu.status='starting'; $script:stateChanged=$true
+}
+function Read-WU($now){
+  if(($now-$script:wu.read).TotalSeconds -lt 15){ return }
+  $script:wu.read=$now
+  try {
+    $j = Get-Content $WuFile -Raw | ConvertFrom-Json
+    $new=@{ status=[string]$j.status; pending=[int]$j.pending; installed=[int]$j.installed
+            reboot=$(if($j.reboot_required){'ON'}else{'OFF'}); last=$(if($j.finished){[string]$j.finished}else{'running'})
+            attrs=(@{ titles=@($j.titles); failed=[int]$j.failed; started=[string]$j.started; mode=[string]$j.mode; error=[string]$j.error } | ConvertTo-Json -Compress -Depth 3) }
+    foreach($k in $new.Keys){ if([string]$script:wu[$k] -ne [string]$new[$k]){ $script:wu[$k]=$new[$k]; $script:stateChanged=$true } }
+  } catch {}
+}
+function WU-Tick($now,[bool]$unlocked){
+  Read-WU $now
+  $today=$now.ToString('yyyy-MM-dd'); $tod=$now.TimeOfDay
+  # nightly install, inside the update window so the PC is held awake and Fortnite got the first hour
+  if($script:wu.ranDate -ne $today -and $tod -ge $WuTime -and $tod -lt $WuTime.Add([TimeSpan]::FromMinutes(30))){
+    $script:wu.ranDate=$today
+    if($unlocked){ Log 'WU: nightly run skipped, screen unlocked' } else { Start-WU 'nightly' }
+  }
+  # nightly restart, only if an update asked for it, the install is finished, and nobody is at the screen
+  if($script:wu.rebootDate -ne $today -and $tod -ge $WuReboot -and $tod -lt $WuReboot.Add([TimeSpan]::FromMinutes(60)) `
+     -and $script:wu.reboot -eq 'ON' -and -not (WU-Running)){
+    $script:wu.rebootDate=$today
+    if($unlocked){ Log 'WU: restart needed but screen unlocked, skipped' }
+    else { Log 'WU: restarting to finish updates'; & shutdown.exe /r /t 60 /d p:2:17 /c "Restarting to finish Windows updates" }
+  }
+}
+# One place decides whether the PC must stay awake: update window or a running Windows Update.
+$script:held=$false
+function Apply-Hold {
+  $want = $script:win.active -or (WU-Running)
+  if($want -ne $script:held){
+    $script:held=$want
+    [void][Pwr]::SetThreadExecutionState([uint32]$(if($want){2147483649}else{2147483648}))   # CONTINUOUS|SYSTEM_REQUIRED / CONTINUOUS
+    Log "keep-awake $(if($want){'on'}else{'off'})"
   }
 }
 $FnFile = Join-Path $Base 'fortnite.json'
@@ -272,6 +328,8 @@ function Sample {
   $script:stateChanged = $script:stateChanged -or $changed
 
   Window-Tick $now $sid $unlocked
+  WU-Tick $now $unlocked
+  Apply-Hold
   Get-FortniteInfo $now
 
   # ---- slow work (disk write, CIM) at most every $SamplePeriod seconds, or right after a change ----
@@ -293,6 +351,8 @@ function Sample {
   foreach($k in $script:slow.Keys){ $r[$k]=$script:slow[$k] }
   $r + @{
     update_window=$(if($script:win.active){'ON'}else{'OFF'}); fortnite_version=$script:fn.ver; fortnite_updated=$script:fn.updated
+    wu_status=$(if((WU-Running) -and ($script:wu.status -notin 'checking','downloading','installing')){'running'}else{$script:wu.status})
+    wu_pending=$script:wu.pending; wu_installed=$script:wu.installed; wu_last=$script:wu.last; wu_reboot=$script:wu.reboot; wu_attrs=$script:wu.attrs
     session_state=$state; idle_min=$(if($idle -ge 0){[math]::Round($idle/60,1)}else{0})
     user_unlocked=$(if($unlocked){'ON'}else{'OFF'}); user_in_use=$(if($inuse){'ON'}else{'OFF'})
     game_running=$(if($game){'ON'}else{'OFF'}); playing=$(if($playing){'ON'}else{'OFF'})
@@ -330,6 +390,13 @@ function Publish-Discovery {
   Disc sensor fortnite_updated 'Fortnite update seen' @{icon='mdi:update';no_avail=$true}
   Disc binary_sensor update_window 'Update window' @{payload_on='ON';payload_off='OFF';icon='mdi:download'}
   Disc button update_now 'Run update window now' @{icon='mdi:download-circle'}
+  Disc sensor wu_status 'Windows Update' @{icon='mdi:microsoft-windows';json_attributes_topic="$Root/state/wu_attrs";no_avail=$true}
+  Disc sensor wu_pending 'Windows updates pending' @{icon='mdi:update';state_class='measurement';no_avail=$true}
+  Disc sensor wu_installed 'Windows updates installed (last run)' @{icon='mdi:check-decagram';no_avail=$true}
+  Disc sensor wu_last 'Windows Update last run' @{icon='mdi:calendar-clock';no_avail=$true}
+  Disc binary_sensor wu_reboot 'Restart required' @{device_class='update';payload_on='ON';payload_off='OFF';no_avail=$true}
+  Disc button windows_update 'Run Windows Update now' @{icon='mdi:microsoft-windows'}
+  Disc button restart 'Restart' @{icon='mdi:restart'}
   Disc event session_event 'Session event' @{event_types=@('locked','unlocked','signed_in','signed_out');icon='mdi:lock-clock'}
   if($Cfg.allow_lock){  Disc button lock 'Lock' @{icon='mdi:lock'} }
   if($Cfg.allow_sleep){ Disc button sleep 'Sleep' @{icon='mdi:power-sleep'} }

@@ -1,4 +1,4 @@
-# Copy of what was appended to HA /config/automations.yaml (backup: automations.yaml.bak-kids-20261207).
+# Copy of what was appended to HA /config/automations.yaml (backups: automations.yaml.bak-kids-20261207, .bak-bedtime-wu-20261207).
 - id: kids_pcs_bedtime_sleep
   alias: Kids PCs bedtime sleep
   description: 'From 20:00 until the 03:00 update window, put battlenet/envy to sleep whenever the kid''s screen is not unlocked.
@@ -38,8 +38,11 @@
       sequence:
       - if:
         - condition: template
-          value_template: "{{ is_state('binary_sensor.' ~ repeat.item ~ '_screen_unlocked', 'off')\n   and is_state('binary_sensor.'\
-            \ ~ repeat.item ~ '_update_window', 'off') }}\n"
+          value_template: >-
+            {{ is_state('binary_sensor.' ~ repeat.item ~ '_screen_unlocked', 'off')
+               and is_state('binary_sensor.' ~ repeat.item ~ '_update_window', 'off')
+               and states('sensor.' ~ repeat.item ~ '_windows_update') not in
+                   ['starting', 'checking', 'downloading', 'installing', 'running'] }}
         then:
         - action: button.press
           target:
