@@ -1,0 +1,104 @@
+# Copy of what was appended to HA /config/automations.yaml (backup: automations.yaml.bak-kids-20261207).
+- id: kids_pcs_bedtime_sleep
+  alias: Kids PCs bedtime sleep
+  description: 'From 20:00 until the 03:00 update window, put battlenet/envy to sleep whenever the kid''s screen is not unlocked.
+    Runs at 20:00, and again later if the kid locks/signs out or an update window ends.
+
+    '
+  triggers:
+  - trigger: time
+    at: '20:00:00'
+    id: bedtime
+  - trigger: state
+    entity_id:
+    - binary_sensor.battlenet_screen_unlocked
+    - binary_sensor.envy_screen_unlocked
+    from: 'on'
+    to: 'off'
+    id: locked
+  - trigger: state
+    entity_id:
+    - binary_sensor.battlenet_update_window
+    - binary_sensor.envy_update_window
+    from: 'on'
+    to: 'off'
+    id: window_end
+  conditions:
+  - condition: time
+    after: '20:00:00'
+    before: 02:55:00
+  actions:
+  - variables:
+      pcs: '{% if trigger.id == ''bedtime'' %}{{ [''battlenet'', ''envy''] }} {% else %}{{ [trigger.entity_id.split(''.'')[1].split(''_'')[0]]
+        }}{% endif %}
+
+        '
+  - repeat:
+      for_each: '{{ pcs }}'
+      sequence:
+      - if:
+        - condition: template
+          value_template: "{{ is_state('binary_sensor.' ~ repeat.item ~ '_screen_unlocked', 'off')\n   and is_state('binary_sensor.'\
+            \ ~ repeat.item ~ '_update_window', 'off') }}\n"
+        then:
+        - action: button.press
+          target:
+            entity_id: button.{{ repeat.item }}_sleep
+        - action: logbook.log
+          data:
+            name: Bedtime
+            message: put {{ repeat.item }} to sleep ({{ trigger.id }})
+  mode: queued
+- id: kids_pcs_fortnite_update_check
+  alias: Kids PCs Fortnite update every 4 hours
+  description: 'Every 4 hours (00:30, 04:30, 08:30, 12:30, 16:30, 20:30): for each PC whose Fortnite is behind the latest
+    release and whose screen is not unlocked, wake it if asleep and run the update window (opens Epic, closes Fortnite if
+    it''s running in the locked session).
+
+    '
+  triggers:
+  - trigger: time_pattern
+    hours: /4
+    minutes: 30
+  actions:
+  - repeat:
+      for_each:
+      - battlenet
+      - envy
+      sequence:
+      - if:
+        - condition: template
+          value_template: "{{ is_state('binary_sensor.' ~ repeat.item ~ '_fortnite_update_pending', 'on')\n   and not is_state('binary_sensor.'\
+            \ ~ repeat.item ~ '_screen_unlocked', 'on')\n   and not is_state('binary_sensor.' ~ repeat.item ~ '_update_window',\
+            \ 'on') }}\n"
+        then:
+        - if:
+          - condition: template
+            value_template: '{{ not has_value(''sensor.'' ~ repeat.item ~ ''_session_state'') }}'
+          then:
+          - action: button.press
+            target:
+              entity_id: button.{{ repeat.item }}_wake
+          - wait_template: '{{ has_value(''sensor.'' ~ repeat.item ~ ''_session_state'') }}'
+            timeout: 00:03:00
+            continue_on_timeout: true
+        - if:
+          - condition: template
+            value_template: "{{ has_value('sensor.' ~ repeat.item ~ '_session_state')\n   and not is_state('binary_sensor.'\
+              \ ~ repeat.item ~ '_screen_unlocked', 'on') }}\n"
+          then:
+          - action: button.press
+            target:
+              entity_id: button.{{ repeat.item }}_run_update_window_now
+          - action: logbook.log
+            data:
+              name: Fortnite update
+              message: started update window on {{ repeat.item }} ({{ states('sensor.' ~ repeat.item ~ '_fortnite_version')
+                }} -> {{ states('sensor.fortnite_latest_version') }})
+          else:
+          - action: logbook.log
+            data:
+              name: Fortnite update
+              message: 'skipped {{ repeat.item }}: {{ ''did not wake'' if not has_value(''sensor.'' ~ repeat.item ~ ''_session_state'')
+                else ''kid is using it'' }}'
+  mode: single
