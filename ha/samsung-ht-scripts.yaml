@@ -1,4 +1,5 @@
-# Copy of what was appended to HA /config/scripts.yaml (backup: scripts.yaml.bak-samsung-ht-20261207).
+# Copy of what was appended to HA /config/scripts.yaml (backups: scripts.yaml.bak-samsung-ht-20261207, .bak-ht-pc-audio-20261208).
+# Dashboard: Overview > Home, "PC speakers" section under Mac (backup: lovelace.bak-samsung-ht-20261208).
 # Samsung HT-F5500W (Matt's PC audio, not the basement TV) via the Broadlink RM mini 3
 # (remote.universal_remote; HA area: Basement).
 # Codes were LEARNED from the HT's own remote (remote.learn_command, device samsung_ht) and live in
@@ -62,4 +63,25 @@ ht_mute:
     data:
       device: samsung_ht
       command: mute
+  mode: single
+ht_pc_audio:
+  alias: 'Samsung HT: PC audio on'
+  description: Power on the HT, wait 5 s for it to start, then FUNCTION once to reach the PC's input.
+    Power is a toggle, so run this only when the HT is off.
+  icon: mdi:desktop-classic
+  sequence:
+  - action: remote.send_command
+    target:
+      entity_id: remote.universal_remote
+    data:
+      device: samsung_ht
+      command: power
+  - delay:
+      seconds: 5
+  - action: remote.send_command
+    target:
+      entity_id: remote.universal_remote
+    data:
+      device: samsung_ht
+      command: function
   mode: single
