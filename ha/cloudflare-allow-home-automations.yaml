@@ -1,0 +1,80 @@
+# Keeps the Cloudflare Access allow_home policy on the current home external IP.
+# Every 5 minutes (and at HA start) it refreshes both sensors, records the check, and rewrites the policy on a mismatch.
+# Results go to input_datetime/input_text helpers that the Home dashboard's "Cloudflare home bypass" section shows.
+- id: cloudflare_allow_home_sync
+  alias: Cloudflare allow_home follows home IP
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      minutes: "/5"
+    - trigger: homeassistant
+      event: start
+  actions:
+    - action: homeassistant.update_entity
+      target:
+        entity_id:
+          - sensor.home_external_ip
+          - sensor.cloudflare_allow_home_ip
+      continue_on_error: true
+    - variables:
+        home_ip: "{{ states('sensor.home_external_ip') }}"
+        policy_ip: "{{ states('sensor.cloudflare_allow_home_ip') }}"
+        home_ok: "{{ home_ip is match('^\\d{1,3}(\\.\\d{1,3}){3}$') }}"
+        policy_ok: "{{ has_value('sensor.cloudflare_allow_home_ip') }}"
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.cf_allow_home_last_check
+      data:
+        timestamp: "{{ now().timestamp() }}"
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.cf_allow_home_check_result
+      data:
+        value: >
+          {% if not home_ok %}Failed: couldn't get the home external IP
+          {%- elif not policy_ok %}Failed: couldn't read the allow_home policy from Cloudflare
+          {%- elif home_ip == policy_ip %}OK: policy matches {{ home_ip }}
+          {%- else %}Mismatch: policy has {{ policy_ip }}, home is {{ home_ip }}{% endif %}
+    - condition: template
+      value_template: "{{ home_ok and policy_ok and home_ip != policy_ip }}"
+    - action: rest_command.cloudflare_allow_home_set_ip
+      data:
+        ip: "{{ home_ip }}"
+      response_variable: cf
+      continue_on_error: true
+    - variables:
+        cf_ok: "{{ cf is defined and cf.status == 200 and (cf.content.success | default(false)) }}"
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.cf_allow_home_last_update
+      data:
+        timestamp: "{{ now().timestamp() }}"
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.cf_allow_home_update_result
+      data:
+        value: >
+          {% if cf_ok %}Succeeded: {{ policy_ip }} -> {{ home_ip }}
+          {%- else %}Failed (HTTP {{ cf.status if cf is defined else 'no response' }}): {{ policy_ip }} -> {{ home_ip }}{% endif %}
+    - if:
+        - condition: template
+          value_template: "{{ cf_ok }}"
+      then:
+        - action: homeassistant.update_entity
+          target:
+            entity_id: sensor.cloudflare_allow_home_ip
+        - action: logbook.log
+          data:
+            name: Cloudflare allow_home
+            message: "Home IP changed {{ policy_ip }} -> {{ home_ip }}; Access bypass policy updated."
+        - action: persistent_notification.dismiss
+          data:
+            notification_id: cloudflare_allow_home
+      else:
+        - action: persistent_notification.create
+          data:
+            notification_id: cloudflare_allow_home
+            title: Cloudflare allow_home update failed
+            message: >
+              Couldn't move the Access bypass from {{ policy_ip }} to {{ home_ip }}
+              (HTTP {{ cf.status if cf is defined else 'no response' }}). Devices at home will hit the Cloudflare login until it's fixed.
