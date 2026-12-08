@@ -1,0 +1,64 @@
+# Copy of what was appended to HA /config/automations.yaml (backup: automations.yaml.bak-garageclose-20261207).
+# switch.garage_opener is the Shelly Plus 1 relay wired to the opener's button: one on/off pulse
+# = one button press, so it is only pressed when binary_sensor.garage_door says the door is open
+# (a press on a closed door would open it). Turning the relay off after 1 s makes a clean pulse
+# whether or not the Shelly has auto-off set.
+- id: garage_door_close_at_night
+  alias: 'Garage door: close at 23:45'
+  description: At 23:45, if the garage door is open, press the opener once and report by Telegram
+    whether it closed.
+  triggers:
+  - trigger: time
+    at: '23:45:00'
+  conditions: []
+  actions:
+  - if:
+    - condition: state
+      entity_id: binary_sensor.garage_door
+      state: unavailable
+    then:
+    - action: notify.send_message
+      target:
+        entity_id: notify.homeass_matt_frost_8640159841
+      data:
+        title: "\U0001F6AA Garage door: unknown"
+        message: The garage door sensor is unavailable at 23:45, so it wasn't closed automatically.
+          Check it.
+    - stop: Sensor unavailable
+  - condition: state
+    entity_id: binary_sensor.garage_door
+    state: 'on'
+  - action: switch.turn_on
+    target:
+      entity_id: switch.garage_opener
+  - delay:
+      seconds: 1
+  - action: switch.turn_off
+    target:
+      entity_id: switch.garage_opener
+  - wait_for_trigger:
+    - trigger: state
+      entity_id: binary_sensor.garage_door
+      to: 'off'
+    timeout:
+      seconds: 90
+    continue_on_timeout: true
+  - if:
+    - condition: template
+      value_template: '{{ wait.trigger is not none }}'
+    then:
+    - action: notify.send_message
+      target:
+        entity_id: notify.homeass_matt_frost_8640159841
+      data:
+        title: "\U0001F6AA Garage door closed"
+        message: The garage door was open at 23:45 and has been closed.
+    else:
+    - action: notify.send_message
+      target:
+        entity_id: notify.homeass_matt_frost_8640159841
+      data:
+        title: "⚠️ Garage door still open"
+        message: I pressed the opener at 23:45 but the door still reads open after 90 s (blocked
+          or reversed?). Check it.
+  mode: single
