@@ -1,0 +1,64 @@
+# Copy of what was appended to HA /config/scripts.yaml (backup: scripts.yaml.bak-samsung-ht-20261207).
+# Samsung HT-F5500W (basement) via the Broadlink RM mini 3 (remote.universal_remote).
+# Codes were LEARNED from the HT's own remote (remote.learn_command, device samsung_ht) and live in
+# HA /config/.storage/broadlink_remote_<mac>_codes, not here. Rebuild: learn power, function,
+# volume_up, volume_down, mute again under device samsung_ht.
+# What the remote sends: Samsung 32-bit, ~4.9 ms header, custom code 0xC2CA
+# (bits 1100001011001010 + 16-bit command, e.g. power 1000000001111111), repeated 3x.
+# Don't bother with the Flipper-IRDB Samsung soundbar (36-bit, 0000110011110000) or Blu-ray
+# (36-bit, 0000010000000000) code sets: both were tried and the HT ignores them.
+ht_power:
+  alias: 'Samsung HT: power'
+  icon: mdi:power
+  sequence:
+  - action: remote.send_command
+    target:
+      entity_id: remote.universal_remote
+    data:
+      device: samsung_ht
+      command: power
+  mode: single
+ht_function:
+  alias: 'Samsung HT: next input (FUNCTION)'
+  icon: mdi:import
+  sequence:
+  - action: remote.send_command
+    target:
+      entity_id: remote.universal_remote
+    data:
+      device: samsung_ht
+      command: function
+  mode: single
+ht_volume_up:
+  alias: 'Samsung HT: volume up'
+  icon: mdi:volume-plus
+  sequence:
+  - action: remote.send_command
+    target:
+      entity_id: remote.universal_remote
+    data:
+      device: samsung_ht
+      command: volume_up
+  mode: single
+ht_volume_down:
+  alias: 'Samsung HT: volume down'
+  icon: mdi:volume-minus
+  sequence:
+  - action: remote.send_command
+    target:
+      entity_id: remote.universal_remote
+    data:
+      device: samsung_ht
+      command: volume_down
+  mode: single
+ht_mute:
+  alias: 'Samsung HT: mute'
+  icon: mdi:volume-mute
+  sequence:
+  - action: remote.send_command
+    target:
+      entity_id: remote.universal_remote
+    data:
+      device: samsung_ht
+      command: mute
+  mode: single
