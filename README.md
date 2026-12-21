@@ -18,7 +18,7 @@ Fill these in for your environment before applying anything. (The original site 
 | `Kid A`, `Kid B` / `kid-a`, `kid-b` | The kids' display names / dashboard tab paths | `ha/build_kids_dashboard.py`, HA automation messages |
 | `<kid-a-account>`, `<kid-b-account>` | Windows account each PC should track (`tracked_user`) | `install.ps1 -TrackedUser` |
 | `<admin-user>` | Admin account used for SSH deploys | deploy commands below |
-| `<battlenet-mac>`, `<envy-mac>` | MAC of each PC's **wired** NIC (WoL needs wired) | `router-wol-relay/wol-relay.sh` `TARGETS` |
+| `<battlenet-mac>`, `<envy-mac>` | MAC of each PC's **wired** NIC (WoL needs wired) | `/etc/wol-relay.targets` on the router |
 | `<ha-external-host>` | Public HA hostname (Cloudflare Tunnel + Access) | comment in `ha/auth-http-configuration.yaml` |
 | PC names, IPs, broker address | Hostnames/addresses on this network | throughout; adjust to yours |
 
@@ -55,7 +55,8 @@ Suggested order for a rebuild:
 | `windows-agent/agent.ps1` | each PC, `C:\ProgramData\HaAgent\` | The agent: session/usage tracking, commands, update window, Windows Update scheduling, MQTT. |
 | `windows-agent/wu.ps1` | each PC | Windows Update runner (scan/download/install via the WU API), started by the agent in its own process. |
 | `windows-agent/install.ps1` | each PC (once, elevated) | Installs the agent, writes `config.json`, locks the folder down, registers the `HaAgent` and `HaAgentWake` tasks. |
-| `router-wol-relay/wol-relay.sh` | router, `/usr/bin/` | MQTT → `etherwake` relay. The `TARGETS` list is the allowlist of PCs it will wake. |
+| `router-wol-relay/wol-relay.sh` | router, `/usr/bin/` | MQTT → `etherwake` relay. It wakes only the PCs listed in `/etc/wol-relay.targets`. |
+| `router-wol-relay/deploy.yml` | Semaphore | Installs the relay and, as a dry run, reports drift or a stopped relay. |
 | `router-wol-relay/wol-relay.init` | router, `/etc/init.d/wol-relay` | procd service; cleans up its subscriber on stop. |
 | `ha/*.yaml` | HA `/config` | **Reference copies** of what was added to `configuration.yaml` / `automations.yaml`. |
 | `ha/kids-pcs-dashboard.json` | HA (storage mode) | The **Kids PCs** dashboard; regenerate with `ha/build_kids_dashboard.py`. |
@@ -106,11 +107,15 @@ A PC that's asleep can be woken first with its **Wake** button. Fresh install on
 
 Router relay:
 
+The router relay is installed from `router-wol-relay/deploy.yml`, by Semaphore or from a machine with Ansible:
+
 ```sh
-scp -O router-wol-relay/wol-relay.sh   root@10.10.101.1:/usr/bin/wol-relay.sh
-scp -O router-wol-relay/wol-relay.init root@10.10.101.1:/etc/init.d/wol-relay
-ssh root@10.10.101.1 '/etc/init.d/wol-relay restart'
+ansible-playbook -i 10.10.101.1, -u root router-wol-relay/deploy.yml --check --diff
 ```
+
+Drop `--check` to apply. First create `/etc/wol-relay.targets` on the router from
+`router-wol-relay/wol-relay.targets.example`, and add it to `/etc/sysupgrade.conf` so upgrades and
+backups keep it. After editing that file, run `/etc/init.d/wol-relay restart`.
 
 HA YAML: edit inside the pod (`kubectl -n homeass exec ...`), back up first, validate with `POST /api/config/core/check_config`, then reload automations or restart HA. Then refresh the copies in `ha/`.
 

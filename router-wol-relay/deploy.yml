@@ -1,0 +1,92 @@
+# Installs the Wake-on-LAN relay on the OpenWrt router. This is what Semaphore runs.
+#
+#   ansible-playbook -i ROUTER_ADDRESS, -u root router-wol-relay/deploy.yml --check --diff
+#
+# Semaphore: Ansible Playbook template, playbook router-wol-relay/deploy.yml, an inventory that holds
+# the router (ansible_user=root, ansible_python_interpreter=/usr/bin/python3) and an SSH key.
+#
+# Set up by hand on the router first: /etc/wol-relay.targets (see wol-relay.targets.example) and the
+# etherwake and mosquitto client packages. Nothing is installed until the targets file is there,
+# because the relay would stop working without it.
+#
+# To be told when the router drifts, schedule a dry run with
+#   --check --diff -e fail_on_drift=true
+# It fails if a file differs from the repo, the service isn't enabled or the relay isn't listening.
+- name: Install the Wake-on-LAN relay
+  hosts: all
+  gather_facts: false
+  vars:
+    fail_on_drift: false
+    targets_file: /etc/wol-relay.targets
+    script_dest: /usr/bin/wol-relay.sh
+    init_dest: /etc/init.d/wol-relay
+    service: "{{ init_dest }}"
+    listening_cmd: ps w | grep -q '[m]osquitto_sub .*wol-relay-router'
+  tasks:
+    # Every line that isn't blank or a comment must be a target, and there must be at least one.
+    - name: Check the list of PCs on the router
+      ansible.builtin.shell: >-
+        lines=$(grep -vE '^[[:space:]]*(#|$)' {{ targets_file }}) || exit 1;
+        ! echo "$lines" | grep -qvE '^[a-z0-9_-]+\|([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}\|[a-z0-9_]+[[:space:]]*$'
+      register: targets
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Stop when the list is missing or wrong
+      ansible.builtin.fail:
+        msg: "{{ targets_file }} is missing, empty or has a bad line. See wol-relay.targets.example."
+      when: targets.rc != 0
+
+    - name: Install the relay
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: '0755'
+        validate: sh -n %s
+      loop:
+        - { src: wol-relay.sh, dest: "{{ script_dest }}" }
+        - { src: wol-relay.init, dest: "{{ init_dest }}" }
+      loop_control:
+        label: "{{ item.dest }}"
+      register: installed
+
+    - name: Restart the relay when it changed
+      ansible.builtin.shell: "{{ service }} enable; {{ service }} restart"
+      when: installed is changed
+
+    - name: See whether the service is enabled
+      ansible.builtin.command: "{{ service }} enabled"
+      register: enabled
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # A restart takes a few seconds to connect.
+    - name: See whether the relay is listening
+      ansible.builtin.shell: "{{ listening_cmd }}"
+      register: listening
+      until: listening.rc == 0
+      retries: 3
+      delay: 3
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Say what is wrong
+      ansible.builtin.set_fact:
+        problems: >-
+          {{ (['the service is not enabled'] if enabled.rc != 0 else [])
+             + (['the relay is not listening'] if listening.rc != 0 else []) }}
+
+    - name: Warn about anything wrong
+      ansible.builtin.debug:
+        msg: "Wrong on the router: {{ problems | join(', ') }}"
+      when: problems | length > 0
+
+    - name: Fail when the router differs from the repo or the relay is down
+      ansible.builtin.fail:
+        msg: >-
+          Changed: {{ installed.results | selectattr('changed') | map(attribute='item.dest') | list }}.
+          Problems: {{ problems }}.
+      when: fail_on_drift | bool and (installed is changed or problems | length > 0)

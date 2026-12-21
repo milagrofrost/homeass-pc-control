@@ -1,0 +1,4 @@
+# Copy to /etc/wol-relay.targets on the router and put in each PC's wired MAC address.
+# name|MAC|HA device id
+battlenet|00:00:00:00:00:01|haagent_battlenet
+envy|00:00:00:00:00:02|haagent_envy
