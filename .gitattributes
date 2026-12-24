@@ -1,3 +1,5 @@
 # Router scripts run under BusyBox ash: keep LF line endings
 *.sh text eol=lf
 *.init text eol=lf
+# PowerShell on the PCs: same bytes from every checkout, so the deploy playbook can compare them
+windows-agent/*.ps1 text eol=crlf
