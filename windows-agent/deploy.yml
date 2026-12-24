@@ -1,0 +1,115 @@
+# Updates agent.ps1 and wu.ps1 on PCs that already have the agent (install.ps1 does the first install).
+# This is what Semaphore runs.
+#
+# Semaphore: Ansible Playbook template, playbook windows-agent/deploy.yml, an SSH key the PCs accept
+# for an administrator, and a static inventory such as:
+#
+#   [kids_pcs]
+#   battlenet ansible_host=PC_ADDRESS
+#   envy ansible_host=PC_ADDRESS
+#   [kids_pcs:vars]
+#   ansible_user=ADMIN_USER
+#   ansible_connection=ssh
+#   ansible_shell_type=cmd
+#
+# The PCs have to be awake; Home Assistant wakes them before it starts the task. Limit to one PC
+# with --limit. --check only says whether a PC differs from the repo.
+- name: Update the PC agent
+  hosts: all
+  gather_facts: false
+  vars:
+    agent_dir: 'C:\ProgramData\HaAgent'
+    stage_dir: 'C:\ProgramData\HaAgent\staging'
+    files: [agent.ps1, wu.ps1]
+  tasks:
+    - name: Hash the files in the repo
+      ansible.builtin.stat:
+        path: "{{ playbook_dir }}/{{ item }}"
+        checksum_algorithm: sha1
+      loop: "{{ files }}"
+      delegate_to: localhost
+      register: repo
+      check_mode: false
+
+    - name: Hash the files on the PC
+      ansible.windows.win_stat:
+        path: "{{ agent_dir }}\\{{ item }}"
+        checksum_algorithm: sha1
+      loop: "{{ files }}"
+      register: pc
+      check_mode: false
+
+    - name: List what differs
+      ansible.builtin.set_fact:
+        stale: >-
+          {%- set out = [] -%}
+          {%- for f in files -%}
+          {%- if pc.results[loop.index0].stat.checksum | default('') != repo.results[loop.index0].stat.checksum -%}
+          {%- set _ = out.append(f) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {{ out }}
+
+    - name: Say what differs
+      ansible.builtin.debug:
+        msg: "{{ 'Up to date' if stale | length == 0 else 'Differs from the repo: ' ~ stale | join(', ') }}"
+
+    - name: Deploy
+      when: stale | length > 0 and not ansible_check_mode
+      block:
+        - name: Make the staging folder
+          ansible.windows.win_file:
+            path: "{{ stage_dir }}"
+            state: directory
+
+        - name: Copy to the staging folder
+          ansible.windows.win_copy:
+            src: "{{ playbook_dir }}/{{ item }}"
+            dest: "{{ stage_dir }}\\{{ item }}"
+          loop: "{{ stale }}"
+
+        # One script, so the agent is never left stopped if the connection drops part way.
+        - name: Swap the files and restart the agent
+          ansible.windows.win_powershell:
+            parameters:
+              Dir: "{{ agent_dir }}"
+              Stage: "{{ stage_dir }}"
+              Files: "{{ stale }}"
+            script: |
+              param($Dir, $Stage, $Files)
+              $ErrorActionPreference = 'Stop'
+              $log = Join-Path $Dir 'log\agent.log'
+              foreach ($f in $Files) {
+                $errs = $null
+                [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $Stage $f), [ref]$null, [ref]$errs)
+                if ($errs.Count) { throw "$f does not parse: $($errs[0].Message)" }
+              }
+              # Restarting closes an open update window, and Home Assistant may then put the PC to sleep.
+              $last = Select-String -Path $log -Pattern ' agent starting:| UPDATE WINDOW (start|end)' | Select-Object -Last 1
+              if ($last.Line -match 'UPDATE WINDOW start') { throw 'An update window is open. Run this again after it ends.' }
+
+              function Restart-Agent {
+                Stop-ScheduledTask -TaskName HaAgent
+                Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
+                  Where-Object { $_.CommandLine -like "*-File `"$Dir\agent.ps1`"*" } |
+                  ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+                Start-ScheduledTask -TaskName HaAgent
+              }
+
+              foreach ($f in $Files) {
+                Copy-Item (Join-Path $Dir $f) (Join-Path $Dir "$f.bak") -Force
+                Move-Item (Join-Path $Stage $f) (Join-Path $Dir $f) -Force
+              }
+              $since = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+              Restart-Agent
+              $up = $false
+              foreach ($i in 1..30) {
+                Start-Sleep 2
+                $up = [bool](Get-Content $log -Tail 20 | Where-Object { $_ -match 'mqtt connected' -and $_.Substring(0, 19) -ge $since })
+                if ($up) { break }
+              }
+              if (-not $up) {
+                foreach ($f in $Files) { Copy-Item (Join-Path $Dir "$f.bak") (Join-Path $Dir $f) -Force }
+                Restart-Agent
+                throw 'The new agent did not connect within 60 s. The old files are back.'
+              }
