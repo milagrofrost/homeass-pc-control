@@ -1,5 +1,6 @@
 # HaAgent for Windows - runs as SYSTEM (scheduled task at boot), reports to Home Assistant via MQTT discovery.
 # Tracks ONE configured user's session: unlocked / in use / game running, with local persistent counters.
+# Updates go out through Semaphore (windows-agent/deploy.yml); install.ps1 is only for the first install.
 $ErrorActionPreference = 'Stop'
 $Base = Join-Path $env:ProgramData 'HaAgent'
 $Cfg  = Get-Content (Join-Path $Base 'config.json') -Raw | ConvertFrom-Json
