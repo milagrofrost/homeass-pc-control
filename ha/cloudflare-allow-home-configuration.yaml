@@ -1,0 +1,68 @@
+# Cloudflare Access "allow_home": a reusable Bypass policy on the Default Application (*.<domain>)
+# whose only Include rule is the home external IP (/32). HA keeps it pointed at the current IP so
+# devices at home (and webhooks they send to <ha-external-host>) skip the Access login.
+#
+# secrets.yaml needs:  cloudflare_access_auth: "Bearer <api-token>"
+#   token permission: Account > Access: Apps and Policies > Edit (this account only)
+#
+# Add the two `rest:` entries to the existing `rest:` list in configuration.yaml; `rest_command:`, `input_datetime:` and
+# `input_text:` are top-level keys. The sync automation refreshes the sensors itself every 5 min, so they poll only hourly.
+
+rest:
+  # Home external IP (the address Cloudflare sees for traffic from the house).
+  - resource: https://api.ipify.org?format=json
+    scan_interval: 3600
+    timeout: 15
+    sensor:
+      - name: Home external IP
+        unique_id: home_external_ip
+        icon: mdi:ip-network
+        value_template: "{{ value_json.ip }}"
+
+  # The IP the allow_home policy currently lets through ("none" if it has no IP rule).
+  - resource: https://api.cloudflare.com/client/v4/accounts/<cf-account-id>/access/policies/<allow-home-policy-id>
+    scan_interval: 3600
+    timeout: 15
+    headers:
+      Authorization: !secret cloudflare_access_auth
+    sensor:
+      - name: Cloudflare allow_home IP
+        unique_id: cloudflare_allow_home_ip
+        icon: mdi:shield-home
+        value_template: >
+          {% set ips = value_json.result.include | default([]) | selectattr('ip', 'defined') | map(attribute='ip.ip') | list %}
+          {{ ips[0] | replace('/32', '') if ips else 'none' }}
+
+rest_command:
+  # Rewrites allow_home to bypass exactly one IP. Called by the "Cloudflare allow_home follows home IP" automation.
+  cloudflare_allow_home_set_ip:
+    url: https://api.cloudflare.com/client/v4/accounts/<cf-account-id>/access/policies/<allow-home-policy-id>
+    method: put
+    timeout: 20
+    headers:
+      Authorization: !secret cloudflare_access_auth
+    content_type: application/json
+    payload: '{"name":"allow_home","decision":"bypass","include":[{"ip":{"ip":"{{ ip }}/32"}}]}'
+
+# Status of the last check and last policy update, written by the sync automation and shown on the Home dashboard.
+input_datetime:
+  cf_allow_home_last_check:
+    name: Cloudflare bypass last check
+    icon: mdi:clock-check-outline
+    has_date: true
+    has_time: true
+  cf_allow_home_last_update:
+    name: Cloudflare bypass last update
+    icon: mdi:clock-edit-outline
+    has_date: true
+    has_time: true
+
+input_text:
+  cf_allow_home_check_result:
+    name: Cloudflare bypass check result
+    icon: mdi:shield-search
+    max: 255
+  cf_allow_home_update_result:
+    name: Cloudflare bypass update result
+    icon: mdi:shield-sync
+    max: 255

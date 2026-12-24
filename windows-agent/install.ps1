@@ -36,6 +36,12 @@ Register-ScheduledTask -TaskName 'HaAgentWake' -Action $wAct -Trigger $wTrg -Set
 # make sure wake timers are allowed on AC power
 powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP BD3B718A-0680-4D9D-8AB2-E1D2B4AC806D 1 | Out-Null
 powercfg /setactive SCHEME_CURRENT | Out-Null
+# wake only on magic packet: pattern-match wake lets any ping/connection wake the PC seconds after bedtime sleep
+# (-NoRestart so an SSH install isn't cut off; it takes effect at the next adapter restart or reboot)
+Get-NetAdapter -Physical | ForEach-Object {
+  Set-NetAdapterPowerManagement -Name $_.Name -WakeOnPattern Disabled -WakeOnMagicPacket Enabled -NoRestart -ErrorAction SilentlyContinue
+  Set-NetAdapterAdvancedProperty -Name $_.Name -DisplayName 'Wake on pattern match' -DisplayValue Disabled -NoRestart -ErrorAction SilentlyContinue
+}
 Stop-ScheduledTask -TaskName 'HaAgent' -ErrorAction SilentlyContinue
 Start-ScheduledTask -TaskName 'HaAgent'
 "installed. task state: " + (Get-ScheduledTask -TaskName HaAgent).State

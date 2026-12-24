@@ -272,20 +272,35 @@ function Get-FortniteInfo($now){
   if(($now-$script:fn.checked).TotalSeconds -lt 300){ return }
   $script:fn.checked=$now
   try {
-    foreach($f in Get-ChildItem 'C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item' -ErrorAction Stop){
-      $j=Get-Content $f.FullName -Raw | ConvertFrom-Json
-      if($j.DisplayName -eq 'Fortnite'){
-        $m=[regex]::Match([string]$j.AppVersionString,'Release-(\d+\.\d+)-CL-(\d+)')
-        $ver = if($m.Success){ "$($m.Groups[1].Value) (CL$($m.Groups[2].Value))" } else { [string]$j.AppVersionString }
-        if($ver -ne $script:fn.ver){
-          if($script:fn.ver -ne 'unknown'){ $script:fn.updated=$now.ToString('yyyy-MM-dd HH:mm'); Log "FORTNITE VERSION $($script:fn.ver) -> $ver" }
-          $script:fn.ver=$ver
-          (@{ver=$script:fn.ver;updated=$script:fn.updated} | ConvertTo-Json -Compress) | Set-Content $FnFile -Encoding ASCII
-        }
-        break
-      }
+    $raw = Get-FortniteBuild
+    if(-not $raw){ return }
+    $m=[regex]::Match($raw,'Release-(\d+\.\d+)-CL-(\d+)')
+    $ver = if($m.Success){ "$($m.Groups[1].Value) (CL$($m.Groups[2].Value))" } else { $raw }
+    if($ver -ne $script:fn.ver){
+      if($script:fn.ver -ne 'unknown'){ $script:fn.updated=$now.ToString('yyyy-MM-dd HH:mm'); Log "FORTNITE VERSION $($script:fn.ver) -> $ver" }
+      $script:fn.ver=$ver
+      (@{ver=$script:fn.ver;updated=$script:fn.updated} | ConvertTo-Json -Compress) | Set-Content $FnFile -Encoding ASCII
     }
   } catch {}
+}
+# Installed build string. The game's own cloudcontent.json is right under either Epic launcher;
+# the new one no longer writes the Manifests\*.item files, which are only the fallback.
+function Get-FortniteBuild {
+  $dirs=@()
+  try {
+    $l=Get-Content 'C:\ProgramData\Epic\UnrealEngineLauncher\LauncherInstalled.dat' -Raw -ErrorAction Stop | ConvertFrom-Json
+    $dirs+=@($l.InstallationList | Where-Object AppName -eq 'Fortnite' | ForEach-Object InstallLocation)
+  } catch {}
+  $dirs+='C:\Program Files\Epic Games\Fortnite'
+  foreach($d in $dirs){
+    try {
+      $v=[string](Get-Content (Join-Path $d 'Cloud\cloudcontent.json') -Raw -ErrorAction Stop | ConvertFrom-Json).BuildVersion
+      if($v){ return $v }
+    } catch {}
+  }
+  foreach($f in Get-ChildItem 'C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item' -ErrorAction SilentlyContinue){
+    try { $j=Get-Content $f.FullName -Raw | ConvertFrom-Json; if($j.DisplayName -eq 'Fortnite'){ return [string]$j.AppVersionString } } catch {}
+  }
 }
 
 function Sample {

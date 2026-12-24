@@ -1,0 +1,15 @@
+# Copy of what goes in HA /config/configuration.yaml (HA runs in k8s namespace homeass).
+# Garage door: Shelly Plus 1 UL on 12V DC (+ -> 12V, - -> L/ground), ME-8169 whisker limit
+# switch on its NO pair between SW and ground. Whisker pushed = circuit closed = input ON = door OPEN.
+# Shelly input set to Detached so the switch never clicks the relay.
+# configuration.yaml already has a `template:` key (Fortnite) - add this binary_sensor entry
+# under that same key; a second top-level `template:` would override the first.
+template:
+  - binary_sensor:
+      - name: Garage Door
+        unique_id: garage_door_shelly
+        device_class: garage_door   # on = open
+        state: "{{ is_state('binary_sensor.garage_opener_input_0', 'on') }}"
+        availability: "{{ has_value('binary_sensor.garage_opener_input_0') }}"
+        delay_on: "00:00:03"
+        delay_off: "00:00:03"

@@ -137,6 +137,7 @@ HA YAML: edit inside the pod (`kubectl -n homeass exec ...`), back up first, val
 - **Never hibernate these PCs.** Resuming battlenet from hibernate made the firmware miss the TPM and BitLocker asked for the recovery key. Hibernate is off on both (`powercfg /h off`).
 - **Don't sleep with `rundll32 powrprof.dll,SetSuspendState`.** It garbles the arguments and hibernates instead. The agent calls `SetSuspendState(false,false,false)` directly.
 - **Ping lies on this PC.** Windows `ping` counts "Destination host unreachable" (from the Tailscale route) as a reply; check for `TTL=` instead.
+- **Wake on magic packet only.** With the NIC's "Wake on pattern match" on, ordinary traffic to the PC (a ping, a connection attempt) woke battlenet 34 s after bedtime sleep, and the bedtime automation never re-slept it. `install.ps1` turns pattern wake off and leaves magic packet on, which the Wake button relies on.
 - **No unattended drivers.** Windows Update offers old chipset/display/Wi-Fi drivers; installing them overnight is how a PC wakes up with no screen or network.
 - **Restarting a procd service with a pipeline** left an orphaned old relay running the old PC list; the init script's `service_stopped` hook now kills the subscriber.
 - **HA passwordless login** only works when HA sees the real client IP: via the gateway (10.10.100.49), not the 10.10.100.4:8123 LoadBalancer (which presents the node IP, a trusted proxy).

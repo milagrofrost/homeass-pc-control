@@ -1,0 +1,37 @@
+{
+  "type": "grid",
+  "cards": [
+    {
+      "type": "heading",
+      "heading": "Cloudflare home bypass",
+      "icon": "mdi:shield-home"
+    },
+    {
+      "type": "tile",
+      "entity": "sensor.home_external_ip",
+      "name": "Home IP"
+    },
+    {
+      "type": "tile",
+      "entity": "sensor.cloudflare_allow_home_ip",
+      "name": "Policy allows"
+    },
+    {
+      "type": "markdown",
+      "content": "{% set c = states('input_text.cf_allow_home_check_result') %}\n{% set u = states('input_text.cf_allow_home_update_result') %}\n{% set ct = state_attr('input_datetime.cf_allow_home_last_check', 'timestamp') | float(0) %}\n{% set ut = state_attr('input_datetime.cf_allow_home_last_update', 'timestamp') | float(0) %}\n**Last check:** {{ (ct | timestamp_custom('%b %-d, %-I:%M %p')) ~ ' (' ~ relative_time(as_datetime(ct)) ~ ' ago)' if ct > 86400 else 'never' }}\n{% if ct > 86400 %}{{ '❌' if c.startswith('Failed') else ('⚠️' if c.startswith('Mismatch') else '✅') }} {{ c }}{% endif %}\n\n**Last update:** {{ (ut | timestamp_custom('%b %-d, %-I:%M %p')) ~ ' (' ~ relative_time(as_datetime(ut)) ~ ' ago)' if ut > 86400 else 'never (policy has matched since this was set up)' }}\n{% if ut > 86400 %}{{ '❌' if u.startswith('Failed') else '✅' }} {{ u }}{% endif %}"
+    },
+    {
+      "type": "tile",
+      "entity": "automation.cloudflare_allow_home_follows_home_ip",
+      "name": "Check now",
+      "icon": "mdi:shield-refresh",
+      "tap_action": {
+        "action": "perform-action",
+        "perform_action": "automation.trigger",
+        "target": {
+          "entity_id": "automation.cloudflare_allow_home_follows_home_ip"
+        }
+      }
+    }
+  ]
+}
